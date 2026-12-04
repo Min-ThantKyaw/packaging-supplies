@@ -1,1 +1,68 @@
 @import "tailwindcss";
+
+/* Archivo Variable: wdth 62–125, wght 100–900. Self-hosted, Latin subset, OFL. */
+@font-face {
+  font-family: "Archivo Variable";
+  src: url("/fonts/archivo-var.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+/* Matched-metric Arial stand-in: Archivo's x-height is 526/1000, Arial's is
+   1062/2048, so the fallback is scaled 101.44% and its ascent, descent and line
+   gap are pinned to Archivo's 878/-210/0. Keeps the swap from reflowing text. */
+@font-face {
+  font-family: "Archivo Fallback";
+  src: local("Arial"), local("ArialMT");
+  size-adjust: 101.44%;
+  ascent-override: 86.56%;
+  descent-override: 20.7%;
+  line-gap-override: 0%;
+}
+
+@theme {
+  --font-sans: "Archivo Variable", "Archivo Fallback", ui-sans-serif, system-ui, sans-serif;
+
+  /* D07 storefront palette. */
+  --color-surface: #f8fafc;
+  --color-card: #ffffff;
+  --color-ink: #0f172a;
+  --color-line: #e2e8f0;
+  --color-muted: #64748b;
+  --color-accent: #ea580c;
+  --color-accent-strong: #c2410c;
+  --color-accent-soft: #fff7ed;
+  --color-danger: #dc2626;
+
+  --radius-card: 1rem;
+  --radius-control: 0.5rem;
+
+  /* Legacy aliases for the auth/account/admin pages still on D01.
+     Removed in D10 once every surface uses the D07 tokens. */
+  --color-film: #f1f5f9;
+  --color-sheet: #ffffff;
+  --color-silver: #cbd5e1;
+  --color-seal: #ea580c;
+  --radius-diecut: 1rem;
+  --radius-label: 0.5rem;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-underline-offset: 0.18em;
+  }
+
+  body {
+    @apply bg-surface text-ink antialiased;
+  }
+
+  /* One focus ring for the whole site: accent ink, offset so it clears controls
+     that sit flush against a panel edge. */
+  :where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}

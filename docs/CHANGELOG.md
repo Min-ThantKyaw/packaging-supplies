@@ -3,6 +3,43 @@
 Reverse chronological. One section per feature; each row is a touched file and a
 short description. Updated at the end of every feature.
 
+## Admin shell — flush sidebar and toggle
+
+| File | Change |
+|---|---|
+| `web/src/layouts/AdminLayout.tsx` | Fixed the sidebar margin: the shell no longer sits in `mx-auto max-w-7xl`, so the sidebar is flush to the left edge; only `main` is constrained (`max-w-5xl`). Sidebar is now `sticky h-screen` with an overflowing nav column. Added a collapse toggle (240px ↔ 64px) persisted in `localStorage.admin_sidebar`, `aria-expanded`/`aria-controls`, icon rail with `title` + `sr-only` labels, and a mobile drawer built on `useDialogA11y` (focus trap, Escape, scroll lock). |
+| `web/src/components/ui/nav.ts` | `adminNavLinkClass` accepts `{ isActive }` instead of full `NavLinkRenderProps`, so callers can compose per-item layout classes. |
+| `docs/CHANGELOG.md` | Added this section. |
+
+## Admin categories UI
+
+| File | Change |
+|---|---|
+| `web/src/api/categories.ts` | New: `AdminCategory`/`CategoryPage` types, `adminCategoryKeys`, and `list/get/create/update/delete/reorder` over `client.ts`. |
+| `web/src/lib/formErrors.ts` | Moved from `features/auth/formErrors.ts` so admin forms can use it without cross-feature imports; `LoginPage` and `RegisterPage` updated, the old file deleted. |
+| `web/src/features/admin/categories/schemas.ts` | New: zod schema, group list, and form→API payload mapping (empty description becomes `null`, empty slug is omitted). |
+| `web/src/features/admin/categories/components/CategoryForm.tsx` | New: shared create/edit form — name, group, description, visibility, and an Advanced disclosure for slug and sort order; maps 422 field errors through `serverFieldNames` (incl. `sort_order` → `sortOrder`). |
+| `web/src/features/admin/categories/components/DeleteCategoryDialog.tsx` | New: confirm dialog on `useDialogA11y`, danger action, inline error. |
+| `web/src/features/admin/categories/pages/CategoryListPage.tsx` | New: debounced search, group/status filters, pagination, active switch, up/down reorder with optimistic update, delete, empty/error/skeleton states. Columns collapse below `sm`/`md`; actions are icon-only on mobile. Reorder is enabled only when unfiltered and on one page. |
+| `web/src/features/admin/categories/pages/CategoryEditorPage.tsx` | New: loads the category by id, error and loading states, back-to-list on save. |
+| `web/src/features/admin/components/QueryErrorPanel.tsx` | New: shared failure panel with retry. |
+| `web/src/features/admin/pages/AdminDashboardPage.tsx` | Replaced the placeholder with a landing: live category count, link into Categories, and what is coming next. |
+| `web/src/layouts/AdminLayout.tsx` | Rebuilt on D07 tokens: MG mark, sidebar nav, "Soon" roadmap labels, signed-in identity, sign out, storefront link; mobile top bar. |
+| `web/src/components/ui/nav.ts` | Added `adminNavLinkClass`. |
+| `web/src/components/ui/button.ts` | Added `buttonDanger`. |
+| `web/src/hooks/useDebouncedValue.ts` | New: 250 ms debounce for the list search. |
+| `web/src/routes/lazy.tsx`, `web/src/routes/router.tsx` | Lazy `/admin/categories`, `/admin/categories/new`, `/admin/categories/:id`. |
+| `docs/CHANGELOG.md` | Added this section. |
+
+## Categories API — reorder performance
+
+| File | Change |
+|---|---|
+| `backend/app/Http/Controllers/Api/Admin/CategoryController.php` | Reorder now issues a single `CASE` update instead of one `UPDATE` per row (21 round trips); the transaction wrapper was dropped because a single statement is already atomic. |
+| `backend/app/Http/Requests/Category/ReorderCategoriesRequest.php` | Id existence moved from per-item `Rule::exists` (one query per id — 20 queries, ~8 s against the remote database) to a single batched check in `after()`, still keyed `ids.{index}` so the 422 shape is unchanged. |
+| `backend/tests/Feature/AdminUserSeederTest.php` | Fixed: `env()` reads Dotenv's adapters, not the C environment, so `putenv()` alone never reached the seeder and both tests failed. Added `setEnv`/`clearEnv` helpers that also write `$_ENV`/`$_SERVER`. |
+| `docs/CHANGELOG.md` | Added this section. |
+
 ## Categories API
 
 | File | Change |

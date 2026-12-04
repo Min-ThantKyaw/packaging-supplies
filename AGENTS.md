@@ -1,4 +1,4 @@
-# Packaging Supplies — project instructions
+# MG Packaging — project instructions
 
 Single-shop e-commerce for plastic bags and poly mailers. One owner (admin) sells to
 customers; customers may check out as guests.
@@ -8,7 +8,8 @@ customers; customers may check out as guests.
 - `backend/` — Laravel API (PHP 8.3+, PHPUnit, Pint). See `backend/AGENTS.md`.
 - `web/` — React 19 + TypeScript + Vite 8 + Tailwind 4 SPA. See `web/AGENTS.md`.
 - `docs/` — operational notes. `docs/docker.md` covers the dev stack,
-  `docs/API.md` is the endpoint reference, `docs/FEATURES.md` is the backlog.
+  `docs/API.md` is the endpoint reference, `docs/FEATURES.md` is the backlog,
+  `docs/CHANGELOG.md` lists files touched per feature.
 - `docker-compose.yml` — `backend` on :8000, `web` on :5173.
 
 ## Stack decisions
@@ -56,6 +57,17 @@ Do not change these without asking.
 - Every `/api/admin/*` route requires the `admin` role.
 - Variants that appear in any order or purchase are deactivated (`is_active = false`),
   never deleted.
+
+## Design system
+
+- The D07 tokens in `web/src/index.css` are the brand: `surface`, `card`, `ink`, `line`,
+  `muted`, `accent`, `accent-strong`, `accent-soft`, `danger`, plus `radius-card` and
+  `radius-control`. Use the Tailwind token classes, not raw hex; product colour swatches
+  are data and may stay inline.
+- Archivo Variable is the typeface for both headings and body. The brand mark is the MG
+  monogram on accent.
+- D01 colour aliases (`film`, `sheet`, `silver`, `seal`, `radius-diecut`, `radius-label`)
+  exist only for auth/account/admin until D11. Do not add new uses.
 
 ## Commands
 
@@ -105,6 +117,7 @@ SKIP_MIGRATIONS=1 docker compose up    # when the database is unreachable
 - Frontend change: `npm run lint` and `npm run build` both pass.
 - API change: every added, changed, or removed endpoint is reflected in
   `docs/API.md` in the same change. Examples must match the `Http\Resources` output.
-- Feature completion: tick the matching entry in `docs/FEATURES.md`.
+- Feature completion: tick the matching entry in `docs/FEATURES.md` and add a
+  section to `docs/CHANGELOG.md` listing each touched file with a short description.
 - Report what you ran. If you could not run something, say so explicitly instead of
   implying it passed.

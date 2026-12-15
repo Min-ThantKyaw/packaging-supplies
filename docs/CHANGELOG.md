@@ -3,6 +3,13 @@
 Reverse chronological. One section per feature; each row is a touched file and a
 short description. Updated at the end of every feature.
 
+## MVP definition
+
+| File | Change |
+|---|---|
+| `docs/FEATURES.md` | Restored the missing backlog file and defined the MVP boundary: end-to-end catalogue, stock ledger, cart, guest/customer checkout, admin orders, customer order history, minimal overview, launch hardening, acceptance scenarios, post-MVP exclusions, build order and open decisions. |
+| `docs/CHANGELOG.md` | Added this section. |
+
 ## Admin shell — flush sidebar and toggle
 
 | File | Change |

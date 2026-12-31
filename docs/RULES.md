@@ -1,129 +1,141 @@
-# Business Rules & Conventions
+# MG Packaging — Business Rules and Invariants
 
-## 1. Roles & Permissions (RBAC)
+These rules are binding for every feature. If a feature needs to change one,
+update this file in the same change.
 
-Three fixed roles: `admin`, `sales_staff`, `customer`.
+## 1. Money
 
-| Capability | Admin | Sales staff | Customer |
-|------------|:-----:|:-----------:|:--------:|
-| Browse catalog (public) | ✅ | ✅ | ✅ |
-| Use bag size finder | ✅ | ✅ | ✅ |
-| Add to cart / checkout | ✅ | ✅ | ✅ |
-| View own orders & payment status | ✅ | ✅ | ✅ |
-| Manage products & variants | ✅ | ❌ | ❌ |
-| Manage categories | ✅ | ❌ | ❌ |
-| Manage inventory / stock | ✅ | ❌ | ❌ |
-| View all orders | ✅ | ✅ | ❌ |
-| Update order & payment status | ✅ | ✅ | ❌ |
-| Create manual orders | ✅ | ✅ | ❌ |
-| Manage customers | ✅ | ✅ | ❌ |
-| Manage staff accounts | ✅ | ❌ | ❌ |
-| Manage payment methods | ✅ | ❌ | ❌ |
-| Manage sale channels | ✅ | ❌ | ❌ |
-| Manage bag size finder (shop types + rules) | ✅ | ❌ | ❌ |
-| View reports | ✅ | ✅ (scoped) | ❌ |
+- All money is stored as **integer minor units**. For MMK, 1 minor unit = 1 kyat.
+- The API sends integers only; clients format them at the edge.
+- Never use floats for prices, totals, fees, payments or settlements.
+- Discounts are non-negative integers and cannot exceed the items subtotal.
+- Order totals are computed on the server. The client sends only
+  `product_variant_id` (or order item references), quantity and sale unit; never
+  a price or total.
 
-> **Default:** Admin = full access; Sales staff = operational access (orders, customers, reports) without system settings; Customer = self-service only.
+## 2. Catalogue
 
-## 2. Business Rules
+- A category represents one of the shop's four product types. Default categories:
+  Delivery Bags, Delivery Sticker, OPP Bags, Fancy Bags.
+- A category that still has products cannot be deleted.
+- A product belongs to one category and can be active or inactive.
+- A variant is the sellable unit: product + size + colour.
+- Sizes are stored as `width_cm` and `height_cm` (canonical). Inches are derived
+  for display using `1 in = 2.54 cm`.
+- Variants have:
+  - unique `sku`
+  - `sheets_per_pack` (positive integer, editable per variant)
+  - `price_per_sheet` and `price_per_pack` (integers, both explicit; pack price
+    is not auto-calculated because packs can have bulk pricing)
+  - `stock_sheets` (cached projection of the stock ledger)
+  - `is_active`
+- A variant that appears in any order is deactivated, never deleted.
 
-### 2.1 Products & Pricing
-- Currency is **MMK** only.
-- Every product variant has **two prices**: `unit_price` and `pack_price`.
-- SKU codes are **unique**.
-- Product origin is either `local` or `import`.
+## 3. Stock ledger (Option B)
 
-### 2.2 Stock / Inventory
-- Stock is tracked **per variant**.
-- Stock cannot go negative; a cart/checkout quantity must not exceed available stock.
-- Stock decrements when an order is **confirmed** (not merely placed). *(Confirm trigger — see open questions.)*
+- Physical stock is tracked **in sheets** on `product_variants.stock_sheets`.
+- Stock changes only through `stock_movements`; the cached `stock_sheets` is
+  written in the same database transaction as its movement.
+- Movement types:
+  - `opening` — initial stock
+  - `sale` — order created
+  - `return` — order cancelled
+  - `adjustment` — manual correction (signed quantity)
+- Pack-to-sheet conversion:
+  - Selling `quantity` sheets moves `-quantity` sheets.
+  - Selling `quantity` packs moves `-(quantity × sheets_per_pack)` sheets, using
+    the variant's current `sheets_per_pack` at order creation.
+- An order cannot be created if it would make stock negative.
+- Past movements are never edited or deleted. Corrections are new movements.
+- Cancelling an order restores its deducted sheets with a new `return` movement.
+- The owner can record opening stock and manual adjustments, with a note.
+- Low stock is a read-only query over `stock_sheets`, not a stored counter.
 
-### 2.3 Orders
-- Every order has an **order status** and a **payment status** (see below).
-- Every order records its **sale channel** (origin).
-- Manual orders are created by staff on behalf of a customer; the order stores `staff_id`.
+## 4. Orders
 
-### 2.4 Payments
-- Payments are **manual** (no gateway integration).
-- Available methods are defined by Admin (`payment_methods` table). Defaults: `cod`, `kpay`, `wave`.
-- Payment status is updated manually by staff as money is received.
-- A payment record stores: order, method, amount, status, optional reference, `paid_at`, and `recorded_by`.
+- Orders are created manually by the admin from chat channels.
+- Channels: `tiktok`, `facebook`, `viber`, `telegram`, `other`
+  (`storefront` is reserved for Phase 3).
+- Every order has a unique `order_number`.
+- An order stores snapshots so history never changes:
+  - customer delivery name, phone, address, note
+  - per line: product name, variant label, SKU, sale unit, quantity,
+    `sheets_per_pack`, unit price, base sheets, line total
+- Item line total = `quantity × unit_price`.
+- Subtotal = sum of line totals.
+- Order total = `subtotal − discount + delivery_fee`.
+- Status transitions:
+  - `pending → packed → shipped → delivered`
+  - `cancelled` is reachable only before handover: `pending → cancelled` and
+    `packed → cancelled`.
+  - Shipped orders continue to `delivered`; returns and refunds are post-Phase 1.
+  - `delivered` and `cancelled` are final.
+- Cancelling an order restores stock. Delivered orders never restore stock.
+- Orders are never hard-deleted. Use cancellation.
+- Creating an order deducts stock immediately via `sale` movements.
 
-### 2.5 Invoices
-- An invoice is generated **per order**.
-- Invoice stores a unique `invoice_number`, status, issued timestamp, and total.
+## 5. Payment (paid/unpaid + amount only)
 
-### 2.6 Reports
-- Reports support **daily / weekly / monthly** periods and are **filterable** (date range, sale channel, payment method, category).
+- There is no separate payments table in Phase 1.
+- `payment_type` is `prepaid` or `cod`.
+- Payment status is `is_paid` (paid / unpaid) plus `paid_amount` (integer).
+- No partial-payment status. If the owner needs to record a different received
+  amount, `paid_amount` is editable; `is_paid` remains the owner's yes/no flag.
+- `paid_at` may be recorded when marked paid.
+- For COD orders, payment becomes `paid` when the delivery service collects from
+  the customer (normally at delivery).
+- For prepaid orders, payment becomes `paid` when the customer pays the owner.
 
-## 3. Status Enumerations
+## 6. Delivery fees and settlement
 
-### 3.1 Order Status
-| Value | Meaning |
-|-------|---------|
-| `pending` | Order placed, awaiting confirmation |
-| `confirmed` | Confirmed by staff; stock committed |
-| `processing` | Being packed/prepared |
-| `shipped` | Handed to delivery (manual update) |
-| `delivered` | Completed |
-| `cancelled` | Cancelled (release stock) |
+- The delivery service does **not** charge the sender a separate delivery cost.
+  There is no `delivery_cost` field.
+- Two fee fields only:
+  - `delivery_fee` — fee charged to the customer for delivery (manual, integer)
+  - `transfer_fee` — fee deducted by the delivery service when it transfers
+    collected COD money to the owner (manual, integer)
+- `delivery_service` records which delivery app/service handled the parcel.
+- Delivery address and phone are stored on the order.
 
-### 3.2 Payment Status
-| Value | Meaning |
-|-------|---------|
-| `unpaid` | No payment received |
-| `partial` | Partial payment received |
-| `paid` | Fully paid |
+### Prepaid
 
-### 3.3 Product Origin
-| Value | Meaning |
-|-------|---------|
-| `local` | Locally produced |
-| `import` | Imported |
+1. Customer pays the owner `total` (items − discount + delivery fee).
+2. Owner pays `delivery_fee` to the delivery service.
+3. Expected owner net = `subtotal − discount − transfer_fee if charged`.
+   Normally `transfer_fee = 0` for prepaid because the service is not
+   transferring COD money; enter it only if the service actually charges one.
 
-## 4. Validation Rules
+### COD
 
-- `email` unique per user (nullable if phone is the primary identifier).
-- `phone` required for customers and staff.
-- `sku` unique across products/variants.
-- `quantity` must be a positive integer.
-- `unit_price`, `pack_price`, totals must be non-negative decimals.
-- Order `total` = Σ(order item subtotals) + shipping fee − discount.
-- Bag size finder rule: a `(shop_type_id, size)` pair is **unique**.
+1. Delivery service collects `total` from the customer on delivery.
+2. Service keeps `delivery_fee` and deducts `transfer_fee`.
+3. Expected transfer to owner = `subtotal − discount − transfer_fee`.
 
-## 5. i18n Rules
+### Settlement recording
 
-- The UI supports **English (`en`)** and **Burmese (`mm`)**.
-- **Every** user-facing string must be translatable — no hardcoded strings in components.
-- Backend: use Laravel localization (`lang/en/`, `lang/mm/`) for any server-generated messages.
-- Frontend: use i18next with `en` and `mm` resource files.
-- Dates, numbers, and currency (MMK) must be formatted per locale.
+- `settlement_status`: `pending` or `settled`.
+- `settlement_amount`: the actual amount received by the owner (integer).
+- `settled_at`: when the owner recorded the transfer.
+- The system may show the expected amount as a hint, but the owner confirms the
+  actual `settlement_amount` after checking the delivery app.
 
-## 6. Coding Conventions
+## 7. Customers
 
-### 6.1 Backend (Laravel)
-- Follow Laravel conventions: Eloquent models, Form Requests for validation, Resource classes for API responses.
-- Controllers return JSON only (this is an API).
-- Use `softDeletes` where historical records must be preserved (e.g. orders, payments).
-- Reference/enum values stored as strings with validation via `enum` rules.
+- A customer record stores name, phone, preferred channel, handle and note.
+- Phone is the main identifier for finding a customer.
+- An order belongs to a customer and also keeps its own delivery snapshot.
 
-### 6.2 Frontend (React + TypeScript)
-- Function components + hooks; no class components.
-- TypeScript strict mode; avoid `any`.
-- Use TanStack Query for server state, and a lightweight store (Zustand/Context) for auth + cart.
-- React Router for routing.
-- Tailwind or CSS modules for styling (pick one and stay consistent).
+## 8. Time, auth and access
 
-### 6.3 API Conventions
-- RESTful JSON API under `/api`.
-- Responses wrapped as `{ "data": ... }` or `{ "data": ..., "meta": ... }` for paginated lists.
-- Errors returned with appropriate HTTP status codes and a message.
-- See [DESIGN.md](DESIGN.md) for the endpoint contract.
+- Timestamps are stored in UTC and displayed in `APP_TIMEZONE` (Asia/Yangon).
+- There is a single admin account. `/api/admin/*` requires the admin token;
+  guests and non-admin tokens receive 401/403.
+- Sanctum bearer tokens are used (not cookie sessions).
+- Never commit credentials. Admin credentials come from environment variables.
 
-## 7. Security Rules
+## 9. Reporting (Phase 2)
 
-- Passwords hashed (Laravel `bcrypt`).
-- API routes protected with Sanctum `auth:sanctum` middleware; admin routes additionally gated by role middleware.
-- Validate all inputs via Form Requests.
-- Never expose `password` or `personal_access_tokens` in API responses.
-- CSRF/session protection for any cookie-authenticated routes (Laravel defaults).
+- Reports are read-only queries over existing tables. Never store aggregate
+  counters.
+- Profit = sales − cost of goods sold − expenses, once purchases and expenses
+  exist.

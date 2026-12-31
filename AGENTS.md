@@ -1,82 +1,63 @@
 # MG Packaging — project instructions
 
-Single-shop e-commerce for plastic bags and poly mailers. One owner (admin) sells to
-customers; customers may check out as guests.
+Small single-owner packaging supplies shop. One admin sells Delivery Bags,
+Delivery Sticker, OPP Bags and Fancy Bags; orders arrive through TikTok,
+Facebook, Viber and Telegram and are entered manually in the back office.
+
+The app is currently a fresh skeleton after a reset. Product truth lives in
+`docs/` — read `docs/README.md` first.
 
 ## Layout
 
-- `backend/` — Laravel API (PHP 8.3+, PHPUnit, Pint). See `backend/AGENTS.md`.
+- `backend/` — Laravel API (PHP 8.5, PHPUnit, Pint). See `backend/AGENTS.md`.
 - `web/` — React 19 + TypeScript + Vite 8 + Tailwind 4 SPA. See `web/AGENTS.md`.
-- `docs/` — operational notes. `docs/docker.md` covers the dev stack,
-  `docs/API.md` is the endpoint reference, `docs/FEATURES.md` is the backlog,
-  `docs/CHANGELOG.md` lists files touched per feature.
+- `docs/` — product, rules, constraints, data model and per-feature specs.
+  `docs/docker.md` covers the dev stack.
 - `docker-compose.yml` — `backend` on :8000, `web` on :5173.
+
+## Source of truth
+
+- `docs/PRODUCT.md` — scope and Phase 1/2/3 roadmap.
+- `docs/RULES.md` — binding business rules and money/stock formulas.
+- `docs/CONSTRAINTS.md` — technical, data, UX and process limits.
+- `docs/DATA_MODEL.md` — Phase 1 ER diagram, tables, enums and indexes.
+- `docs/features/NNN-*.md` — one spec per feature. Create/approve the spec
+  before implementing; update its checklist and status as it is built.
+- If a decision changes a rule or table, update `docs/RULES.md` or
+  `docs/DATA_MODEL.md` in the same change.
+
+## Current phase
+
+Phase 1 is **back office only** for the single owner: admin login, categories,
+products/variants (stock in sheets, editable `sheets_per_pack`), customers,
+manual orders, paid/unpaid + amount, delivery fee + transfer fee/settlement,
+inventory ledger and dashboard. No storefront, cart, purchases, expenses or
+reports yet.
 
 ## Stack decisions
 
 Do not change these without asking.
 
-- Admin is part of the same SPA at `/admin`, lazy-loaded behind an admin guard.
-- Auth uses Sanctum personal access tokens (bearer) because web and API deploy to
-  different origins.
-- Payments are manual: no gateway. The admin confirms payment via `orders.paid_at`.
-- Products have full variants: option axes are defined per product and combinations
-  generate variant rows.
-- Cost is tracked as a moving average on `product_variants.cost_price`; the unit cost
-  is snapshotted into `order_items.unit_cost` at sale time.
-- Purchases are recorded as paid in full. There are no payables or supplier balances.
-- Guest checkout is allowed with name + phone.
-
-## Invariants
-
-- Money is stored as integer minor units. Format only at the edge
-  (`web/src/lib/money.ts`); never do currency math in components or resources.
-- The client sends `product_variant_id` + `quantity`. The server resolves price.
-  Reject any payload that contains a price or total.
-- Stock changes only through `stock_movements`. `product_variants.stock` is a cached
-  projection written in the same transaction as its movement.
-- Every stock write goes through `App\Services\CheckoutService`,
-  `App\Services\PurchaseService`, or `App\Services\StockAdjustmentService`.
-  No stock arithmetic in controllers, models, or requests.
-- Corrections are new movements. Never edit or delete a past `stock_movements` row.
-- Purchase totals are computed server-side:
-  `total = Σ(quantity × unit_cost) + shipping_cost − discount`.
-- `cost_price` updates by weighted average:
-  `(old_qty × old_cost + new_qty × unit_cost) / (old_qty + new_qty)`.
-- Order and purchase line items freeze their snapshots (product name, variant label,
-  sku, unit price/cost). Later catalogue edits must not change history.
-- Order status only moves through the transition map in `App\Enums\OrderStatus`:
-  `pending → confirmed → processing → shipped → completed`, plus `cancelled`.
-  `paid_at` is set when the admin moves an order to `confirmed`.
-- A customer requesting another customer's order receives 404, not 403.
-- Guest orders are retrievable with `number + guest_token`, or `number + phone` through
-  the rate-limited lookup endpoint.
-- Reports are read-only queries over existing tables. Never store aggregate counters.
-- Timestamps are stored in UTC. Reports and displays render in `APP_TIMEZONE`
-  (Asia/Yangon).
-- Every `/api/admin/*` route requires the `admin` role.
-- Variants that appear in any order or purchase are deactivated (`is_active = false`),
-  never deleted.
-
-## Design system
-
-- The D07 tokens in `web/src/index.css` are the brand: `surface`, `card`, `ink`, `line`,
-  `muted`, `accent`, `accent-strong`, `accent-soft`, `danger`, plus `radius-card` and
-  `radius-control`. Use the Tailwind token classes, not raw hex; product colour swatches
-  are data and may stay inline.
-- Archivo Variable is the typeface for both headings and body. The brand mark is the MG
-  monogram on accent.
-- D01 colour aliases (`film`, `sheet`, `silver`, `seal`, `radius-diecut`, `radius-label`)
-  exist only for auth/account/admin until D11. Do not add new uses.
+- Backend: Laravel API with Sanctum personal access tokens (bearer), because
+  web and API are separate origins.
+- Frontend: React SPA; admin area only in Phase 1. Storefront is Phase 3.
+- Payments are manual: `paid`/`unpaid` plus `paid_amount`; no payments table
+  and no payment gateway.
+- Delivery is manual: no courier API. Only `delivery_fee` (customer charge) and
+  `transfer_fee` (deducted by the delivery service on COD transfer) exist.
+  There is no `delivery_cost`.
+- Variants are product + size + colour; stock is tracked in sheets and
+  converted with `sheets_per_pack`.
+- Single admin account. No staff roles or customer accounts in Phase 1.
 
 ## Commands
 
-Run each command from the package directory it belongs to.
+Run commands from the package directory they belong to.
 
 ```sh
 # Backend
 cd backend
-php artisan test              # PHPUnit feature/unit tests
+php artisan test              # PHPUnit
 ./vendor/bin/pint             # code style
 php artisan migrate           # migrations
 
@@ -87,37 +68,39 @@ npm run build                 # tsc -b && vite build
 npm run lint                  # ESLint
 ```
 
-Docker stack (needed for anything touching the database):
+Docker stack:
 
 ```sh
 docker compose up --build
+docker compose exec backend php artisan migrate
+docker compose exec backend php artisan test
+docker compose exec web npm run lint
+docker compose exec web npm run build
 SKIP_MIGRATIONS=1 docker compose up    # when the database is unreachable
 ```
 
 ## Database
 
-- Supabase Postgres, not containerized. Connection details come from `backend/.env`.
-- Use the session pooler on `5432`; `DB_SSLMODE=require` is mandatory. The transaction
-  pooler on `6543` breaks PDO prepared statements.
-- Never commit `backend/.env`. Update `backend/.env.example` when adding a variable.
+- Supabase Postgres is the target database; local SQLite is allowed.
+- Connection details come from `backend/.env`. Never commit it; update
+  `backend/.env.example` when adding a variable.
+- For Supabase use the session pooler on `5432` and `DB_SSLMODE=require`. The
+  transaction pooler on `6543` breaks PDO prepared statements.
 - Never hardcode credentials or the Supabase host.
 
 ## Guardrails
 
-- Do not edit `backend/vendor/`, `web/node_modules/`, or `web/dist/`.
+- Do not edit `backend/vendor/`, `web/node_modules/` or `web/dist/`.
 - Ask before adding a dependency to either package.
-- The admin seeder reads `ADMIN_EMAIL` and `ADMIN_PASSWORD` from the environment.
-  Never write real credentials into code, seeders, or fixtures.
-- Do not change the Sanctum token approach to cookie sessions without discussing
+- Never write real credentials into code, seeders or fixtures.
+- Do not switch Sanctum bearer tokens to cookie sessions without discussing
   deployment first.
+- Keep the project small: if a feature is not in the current phase, defer it.
 
 ## Verification
 
-- Backend change: `php artisan test` passes and `./vendor/bin/pint --test` is clean.
+- Backend change: `php artisan test` passes and `./vendor/bin/pint --test` is
+  clean.
 - Frontend change: `npm run lint` and `npm run build` both pass.
-- API change: every added, changed, or removed endpoint is reflected in
-  `docs/API.md` in the same change. Examples must match the `Http\Resources` output.
-- Feature completion: tick the matching entry in `docs/FEATURES.md` and add a
-  section to `docs/CHANGELOG.md` listing each touched file with a short description.
-- Report what you ran. If you could not run something, say so explicitly instead of
-  implying it passed.
+- Report what you ran. If you could not run something, say so explicitly
+  instead of implying it passed.

@@ -21,6 +21,7 @@ The app is currently a fresh skeleton after a reset. Product truth lives in
 - `docs/RULES.md` — binding business rules and money/stock formulas.
 - `docs/CONSTRAINTS.md` — technical, data, UX and process limits.
 - `docs/DATA_MODEL.md` — Phase 1 ER diagram, tables, enums and indexes.
+- `docs/DESIGN.md` — Phase 1 colour tokens, typography, layout and components.
 - `docs/features/NNN-*.md` — one spec per feature. Create/approve the spec
   before implementing; update its checklist and status as it is built.
 - If a decision changes a rule or table, update `docs/RULES.md` or

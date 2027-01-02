@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#F8FAFC" />
+  <title>MG Packaging — Admin Base Layout Draft</title>
+  <style>
+    @font-face {
+      font-family: "Archivo Variable";
+      src: url("../web/public/fonts/archivo-var.woff2") format("woff2");
+      font-style: normal;
+      font-weight: 100 900;
+      font-stretch: 62% 125%;
+      font-display: swap;
+    }
+
+    :root {
+      --font-sans: "Archivo Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+      --surface: #f8fafc;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --line: #e2e8f0;
+      --muted: #64748b;
+      --accent: #ea580c;
+      --accent-strong: #c2410c;
+      --accent-soft: #fff7ed;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --success: #15803d;
+      --success-soft: #f0fdf4;
+      --warning: #b45309;
+      --warning-soft: #fffbeb;
+      --radius-card: 1rem;
+      --radius-control: 0.5rem;
+      --shadow-bar: 0 4px 16px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    .hidden { display: none !important; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .caption { font-size: 12px; line-height: 1.35; color: var(--muted); }
+    .muted { color: var(--muted); }
+    :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* ---------- Controls ---------- */
+    .icon-btn {
+      display: inline-grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-control);
+      background: transparent;
+      color: var(--muted);
+    }
+    .icon-btn:hover { background: var(--surface); color: var(--ink); }
+    .icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .icon-sm { width: 16px; height: 16px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 10px 16px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-control);
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.2;
+      white-space: nowrap;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+    .btn-primary { background: var(--accent-strong); color: #fff; }
+    .btn-primary:hover { background: var(--ink); }
+    .btn-quiet { background: var(--card); border-color: var(--line); color: var(--ink); }
+    .btn-quiet:hover { background: var(--surface); }
+    .btn-block { width: 100%; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-card);
+      padding: 16px;
+    }
+    @media (min-width: 640px) { .card { padding: 20px; } }
+
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.35;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .chip-neutral { background: var(--surface); color: var(--ink); border-color: var(--line); }
+    .chip-warning { background: var(--warning-soft); color: var(--warning); }
+    .chip-success { background: var(--success-soft); color: var(--success); }
+    .chip-accent { background: var(--accent-soft); color: var(--accent-strong); }
+
+    /* ---------- App shell ---------- */
+    .app-shell { min-height: 100dvh; display: flex; background: var(--surface); }
+
+    .sidebar { display: none; }
+    .app-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: calc(60px + env(safe-area-inset-bottom));
+    }
+    .app-shell.is-nested .app-main { padding-bottom: 0; }
+    .app-shell.is-nested .bottom-nav { display: none; }
+
+    .mobile-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 8px 0 12px;
+      background: rgba(255, 255, 255, 0.96);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(8px);
+    }
+    .topbar-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      flex: none;
+      border-radius: var(--radius-control);
+      background: var(--accent);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      font-stretch: 88%;
+      line-height: 1;
+    }
+    #topbar-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      font-stretch: 92%;
+    }
+    .topbar-back { flex: none; }
+
+    .content {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 16px 16px 24px;
+    }
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      background: rgba(255, 255, 255, 0.97);
+      border-top: 1px solid var(--line);
+      padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+      backdrop-filter: blur(8px);
+    }
+    .bottom-nav button {
+      min-height: 56px;
+      border: 0;
+      background: transparent;
+      border-radius: var(--radius-control);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 2px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .bottom-nav button .icon { width: 20px; height: 20px; }
+    .bottom-nav button.active { color: var(--accent-strong); background: var(--accent-soft); }
+
+    @media (min-width: 1024px) {
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        width: 240px;
+        flex: none;
+        position: sticky;
+        top: 0;
+        height: 100dvh;
+        overflow-y: auto;
+        background: var(--card);
+        border-right: 1px solid var(--line);
+        padding: 16px 12px;
+      }
+      .sidebar-brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 8px 18px;
+      }
+      .sidebar-brand .brand-mark { width: 36px; height: 36px; font-size: 14px; }
+      .sidebar-brand-name { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; font-stretch: 92%; }
+      .side-nav { display: flex; flex-direction: column; gap: 2px; }
+      .side-nav button {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 44px;
+        padding: 10px 12px;
+        border: 0;
+        border-radius: var(--radius-control);
+        background: transparent;
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 600;
+        text-align: left;
+      }
+      .side-nav button:hover { background: var(--surface); color: var(--ink); }
+      .side-nav button.active { background: var(--accent-soft); color: var(--accent-strong); }
+      .sidebar-footer { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); }
+      .owner-name { padding: 0 8px; font-size: 14px; font-weight: 600; }
+      .owner-email { padding: 0 8px; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .sidebar-footer .btn { margin-top: 10px; }
+
+      .app-main { padding-bottom: 0; }
+      .mobile-topbar { display: none; }
+      .bottom-nav { display: none; }
+      .content { padding: 32px; }
+    }
+
+    /* ---------- Page header ---------- */
+    .page-header {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .page-header-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .page-title {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.08;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      font-stretch: 84%;
+    }
+    .page-subtitle { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+    .page-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .desktop-back { display: none; }
+    @media (min-width: 1024px) {
+      .page-title { font-size: 32px; }
+      .page-header-row { flex-wrap: nowrap; align-items: center; }
+      .page-actions { flex: none; }
+      .desktop-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        border: 0;
+        background: transparent;
+        padding: 4px 0;
+        margin-bottom: 10px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .desktop-back:hover { color: var(--ink); }
+    }
+
+    /* ---------- Content helpers for the layout preview ---------- */
+    .stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .stat-card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 14px; }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-value { margin-top: 4px; font-size: 24px; line-height: 1.1; font-weight: 800; font-stretch: 86%; font-variant-numeric: tabular-nums; }
+    .stat-note { margin-top: 4px; font-size: 12px; color: var(--muted); }
+    .section { margin-top: 24px; }
+    .section-title { margin: 0 0 10px; font-size: 20px; line-height: 1.2; font-weight: 800; font-stretch: 90%; }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+    .list-card { width: 100%; display: block; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 14px; }
+    .list-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .list-title { font-size: 14px; font-weight: 700; line-height: 1.35; }
+    .list-meta { margin-top: 2px; font-size: 12px; color: var(--muted); }
+    .list-amount { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 13px; font-weight: 600; color: rgba(15, 23, 42, 0.82); }
+    .input {
+      width: 100%;
+      min-height: 46px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-control);
+      background: var(--card);
+      padding: 10px 12px;
+      font-size: 15px;
+    }
+    .form-stack { display: flex; flex-direction: column; gap: 14px; }
+    .sticky-action {
+      position: sticky;
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      z-index: 10;
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-bar);
+    }
+    @media (min-width: 1024px) {
+      .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+      .sticky-action { bottom: 0; }
+    }
+    .prototype-note {
+      margin-top: 18px;
+      padding: 10px 12px;
+      border-radius: var(--radius-control);
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="i-orders" viewBox="0 0 24 24"><path d="M9 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M8 12h8M8 16h5"/></symbol>
+    <symbol id="i-products" viewBox="0 0 24 24"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+    <symbol id="i-inventory" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7 12 12l8.7-5"/><path d="M12 22V12"/></symbol>
+    <symbol id="i-customers" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+  </svg>
+
+  <div class="app-shell" id="app-shell">
+    <!-- Desktop sidebar (>= 1024px) -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-mark">MG</span>
+        <span class="sidebar-brand-name">MG Packaging</span>
+      </div>
+      <nav class="side-nav" aria-label="Admin">
+        <button type="button" data-route="dashboard" class="active" aria-current="page">
+          <svg class="icon"><use href="#i-dashboard"/></svg> Dashboard
+        </button>
+        <button type="button" data-route="orders">
+          <svg class="icon"><use href="#i-orders"/></svg> Orders
+        </button>
+        <button type="button" data-route="products">
+          <svg class="icon"><use href="#i-products"/></svg> Products
+        </button>
+        <button type="button" data-route="inventory">
+          <svg class="icon"><use href="#i-inventory"/></svg> Inventory
+        </button>
+        <button type="button" data-route="customers">
+          <svg class="icon"><use href="#i-customers"/></svg> Customers
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="owner-name">Shop Owner</div>
+        <div class="owner-email">owner@example.com</div>
+        <button type="button" class="btn btn-quiet btn-block">
+          <svg class="icon icon-sm"><use href="#i-logout"/></svg> Sign out
+        </button>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <!-- Mobile top bar (< 1024px) -->
+      <header class="mobile-topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn topbar-back hidden" id="topbar-back" aria-label="Go back">
+            <svg class="icon"><use href="#i-back"/></svg>
+          </button>
+          <span class="brand-mark" id="topbar-mark">MG</span>
+          <span id="topbar-title">Dashboard</span>
+        </div>
+        <button type="button" class="icon-btn" aria-label="Sign out">
+          <svg class="icon"><use href="#i-logout"/></svg>
+        </button>
+      </header>
+
+      <main class="content">
+        <!-- Dashboard (top-level) -->
+        <section class="screen active" data-screen="dashboard" data-section="dashboard" data-title="Dashboard">
+          <div class="page-header">
+            <div class="page-header-row">
+              <div>
+                <h1 class="page-title">Dashboard</h1>
+                <p class="page-subtitle">Thu, 31 Dec 2026 · Asia/Yangon</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-label">Today's orders</div>
+              <div class="stat-value">5</div>
+              <div class="stat-note">2 packed · 1 shipped</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Unpaid</div>
+              <div class="stat-value">3</div>
+              <div class="stat-note">12,500 Ks outstanding</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Pending delivery</div>
+              <div class="stat-value">2</div>
+              <div class="stat-note">1 waiting for pickup</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Unsettled COD</div>
+              <div class="stat-value">1</div>
+              <div class="stat-note">4,200 Ks expected</div>
+            </div>
+          </div>
+
+          <div class="section">
+            <h2 class="section-title">Recent orders</h2>
+            <div class="stack">
+              <button type="button" class="list-card" data-route="order-new">
+                <div class="list-row">
+                  <div>
+                    <div class="list-title">#MG-1042 · Ma Thida</div>
+                    <div class="list-meta">TikTok · 2 items</div>
+                  </div>
+                  <div style="text-align:right">
+                    <div class="list-amount">18,000 Ks</div>
+                    <div class="chip-row" style="justify-content:flex-end;margin-top:6px">
+                      <span class="chip chip-warning">Pending</span>
+                    </div>
+                  </div>
+                </div>
+              </button>
+              <button type="button" class="list-card" data-route="order-new">
+                <div class="list-row">
+                  <div>
+                    <div class="list-title">#MG-1041 · Ko Zaw</div>
+                    <div class="list-meta">Facebook · 1 item</div>
+                  </div>
+                  <div style="text-align:right">
+                    <div class="list-amount">9,500 Ks</div>
+                    <div class="chip-row" style="justify-content:flex-end;margin-top:6px">
+                      <span class="chip chip-neutral">Packed</span>
+                      <span class="chip chip-success">Paid</span>
+                    </div>
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Orders (top-level) -->
+        <section class="screen" data-screen="orders" data-section="orders" data-title="Orders">
+          <div class="page-header">
+            <div class="page-header-row">
+              <div>
+                <h1 class="page-title">Orders</h1>
+                <p class="page-subtitle">Manual orders from chat channels</p>
+              </div>
+              <div class="page-actions">
+                <button type="button" class="btn btn-primary" data-route="order-new">
+                  <svg class="icon icon-sm"><use href="#i-plus"/></svg> New order
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="stack">
+            <button type="button" class="list-card" data-route="order-new">
+              <div class="list-row">
+                <div>
+                  <div class="list-title">#MG-1042 · Ma Thida</div>
+                  <div class="list-meta">TikTok · 2 items · 09 123 456</div>
+                </div>
+                <div style="text-align:right">
+                  <div class="list-amount">18,000 Ks</div>
+                </div>
+              </div>
+              <div class="chip-row" style="margin-top:8px">
+                <span class="chip chip-warning">Pending</span>
+                <span class="chip chip-neutral">COD</span>
+                <span class="chip chip-warning">Unpaid</span>
+              </div>
+            </button>
+            <button type="button" class="list-card" data-route="order-new">
+              <div class="list-row">
+                <div>
+                  <div class="list-title">#MG-1041 · Ko Zaw</div>
+                  <div class="list-meta">Facebook · 1 item · 09 234 567</div>
+                </div>
+                <div style="text-align:right">
+                  <div class="list-amount">9,500 Ks</div>
+                </div>
+              </div>
+              <div class="chip-row" style="margin-top:8px">
+                <span class="chip chip-neutral">Packed</span>
+                <span class="chip chip-accent">Prepaid</span>
+                <span class="chip chip-success">Paid</span>
+              </div>
+            </button>
+            <button type="button" class="list-card" data-route="order-new">
+              <div class="list-row">
+                <div>
+                  <div class="list-title">#MG-1039 · Mg Naing</div>
+                  <div class="list-meta">Viber · 3 items · 09 345 678</div>
+                </div>
+                <div style="text-align:right">
+                  <div class="list-amount">24,000 Ks</div>
+                </div>
+              </div>
+              <div class="chip-row" style="margin-top:8px">
+                <span class="chip chip-neutral">Shipped</span>
+                <span class="chip chip-neutral">COD</span>
+                <span class="chip chip-warning">Unsettled</span>
+              </div>
+            </button>
+          </div>
+        </section>
+
+        <!-- Orders / nested screen (bottom tabs hidden, back button + sticky action) -->
+        <section class="screen" data-screen="order-new" data-section="orders" data-title="New order" data-nested="true" data-back="orders">
+          <button type="button" class="desktop-back" data-route="orders">
+            <svg class="icon icon-sm"><use href="#i-back"/></svg> Orders
+          </button>
+          <div class="page-header">
+            <div class="page-header-row">
+              <div>
+                <h1 class="page-title">New order</h1>
+                <p class="page-subtitle">Nested screen preview — mobile bottom tabs hidden</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="form-stack">
+              <div class="field">
+                <label for="customer-name">Customer name</label>
+                <input id="customer-name" class="input" type="text" placeholder="Customer name" />
+              </div>
+              <div class="field">
+                <label for="customer-phone">Phone</label>
+                <input id="customer-phone" class="input" type="tel" placeholder="09 123 456" />
+              </div>
+              <div class="field">
+                <label for="channel">Channel</label>
+                <select id="channel" class="input">
+                  <option>TikTok</option>
+                  <option>Facebook</option>
+                  <option>Viber</option>
+                  <option>Telegram</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="sticky-action">
+            <button type="button" class="btn btn-quiet" data-route="orders">Cancel</button>
+            <button type="button" class="btn btn-primary" data-route="orders">Save order</button>
+          </div>
+        </section>
+
+        <!-- Products (top-level) -->
+        <section class="screen" data-screen="products" data-section="products" data-title="Products">
+          <div class="page-header">
+            <div class="page-header-row">
+              <div>
+                <h1 class="page-title">Products</h1>
+                <p class="page-subtitle">4 categories · 5 products</p>
+              </div>
+              <div class="page-actions">
+                <button type="button" class="btn btn-primary" data-route="order-new">
+                  <svg class="icon icon-sm"><use href="#i-plus"/></svg> New product
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="list-card">
+              <div class="list-row">
+                <div>
+                  <div class="list-title">OPP Bag</div>
+                  <div class="list-meta">OPP Bags · 3 variants · from 150 Ks/sheet</div>
+                </div>
+                <span class="chip chip-warning">Low stock</span>
+              </div>
+            </div>
+            <div class="list-card">
+              <div class="list-row">
+                <div>
+                  <div class="list-title">Delivery Bag</div>
+                  <div class="list-meta">Delivery Bags · 2 variants · from 200 Ks/sheet</div>
+                </div>
+                <span class="chip chip-success">In stock</span>
+              </div>
+            </div>
+            <div class="list-card">
+              <div class="list-row">
+                <div>
+                  <div class="list-title">Delivery Sticker</div>
+                  <div class="list-meta">Delivery Sticker · 1 variant · from 1,200 Ks/sheet</div>
+                </div>
+                <span class="chip chip-success">In stock</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Inventory (top-level) -->
+        <section class="screen" data-screen="inventory" data-section="inventory" data-title="Inventory">
+          <div class="page-header">
+            <div class="page-header-row">
+              <div>
+                <h1 class="page-title">Inventory</h1>
+                <p class="page-subtitle">Stock is stored in sheets</p>
+              </div>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="list-card">
+              <div class="list-row">
+                <div>
+                  <div class="list-title">OPP Bag · 10×15 cm · Red</div>
+                  <div class="list-meta">20 sheets/pack</div>
+                </div>
+                <span class="chip chip-warning">Low</span>
+              </div>
+              <div class="list-row" style="margin-top:10px;align-items:flex-end">
+                <div>
+                  <div class="caption">Stock</div>
+                  <div class="tabular" style="font-size:20px;font-weight:800">12 sheets</div>
+                  <div class="caption">≈ 0.6 pack</div>
+                </div>
+                <button type="button" class="btn btn-quiet">Adjust</button>
+              </div>
+            </div>
+            <div class="list-card">
+              <div class="list-row">
+                <div>
+                  <div class="list-title">Delivery Bag · 15×20 cm · Black</div>
+                  <div class="list-meta">50 sheets/pack</div>
+                </div>
+                <span class="chip chip-success">In stock</span>
+              </div>
+              <div class="list-row" style="margin-top:10px;align-items:flex-end">
+                <div>
+                  <div class="caption">Stock</div>
+                  <div class="tabular" style="font-size:20px;font-weight:800">420 sheets</div>
+                  <div class="caption">≈ 8.4 packs</div>
+                </div>
+                <button type="button" class="btn btn-quiet">Adjust</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Customers (top-level) -->
+        <section class="screen" data-screen="customers" data-section="customers" data-title="Customers">
+          <div class="page-header">
+            <div class="page-header-row">
+              <div>
+                <h1 class="page-title">Customers</h1>
+                <p class="page-subtitle">Search by phone to find a customer</p>
+              </div>
+              <div class="page-actions">
+                <button type="button" class="btn btn-primary">
+                  <svg class="icon icon-sm"><use href="#i-plus"/></svg> New customer
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="stack">
+            <div class="list-card">
+              <div class="list-row">
+                <div>
+                  <div class="list-title">Ma Thida</div>
+                  <div class="list-meta tabular">09 123 456 · TikTok</div>
+                </div>
+                <span class="chip chip-neutral">2 orders</span>
+              </div>
+            </div>
+            <div class="list-card">
+              <div class="list-row">
+                <div>
+                  <div class="list-title">Ko Zaw</div>
+                  <div class="list-meta tabular">09 234 567 · Facebook</div>
+                </div>
+                <span class="chip chip-neutral">1 order</span>
+              </div>
+            </div>
+            <div class="list-card">
+              <div class="list-row">
+                <div>
+                  <div class="list-title">Mg Naing</div>
+                  <div class="list-meta tabular">09 345 678 · Viber</div>
+                </div>
+                <span class="chip chip-neutral">3 orders</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Mobile bottom tab bar (< 1024px), hidden on nested screens -->
+      <nav class="bottom-nav" aria-label="Admin mobile">
+        <button type="button" data-route="dashboard" class="active" aria-current="page">
+          <svg class="icon"><use href="#i-dashboard"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button type="button" data-route="orders">
+          <svg class="icon"><use href="#i-orders"/></svg>
+          <span>Orders</span>
+        </button>
+        <button type="button" data-route="products">
+          <svg class="icon"><use href="#i-products"/></svg>
+          <span>Products</span>
+        </button>
+        <button type="button" data-route="inventory">
+          <svg class="icon"><use href="#i-inventory"/></svg>
+          <span>Inventory</span>
+        </button>
+        <button type="button" data-route="customers">
+          <svg class="icon"><use href="#i-customers"/></svg>
+          <span>Customers</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const shell = document.getElementById('app-shell');
+      const screens = Array.from(document.querySelectorAll('.screen'));
+      const topbarTitle = document.getElementById('topbar-title');
+      const topbarMark = document.getElementById('topbar-mark');
+      const topbarBack = document.getElementById('topbar-back');
+      const navItems = Array.from(document.querySelectorAll('.side-nav button[data-route], .bottom-nav button[data-route]'));
+
+      function showScreen(name) {
+        const screen = screens.find((item) => item.dataset.screen === name) || screens[0];
+        screens.forEach((item) => item.classList.toggle('active', item === screen));
+
+        const section = screen.dataset.section;
+        navItems.forEach((button) => {
+          const active = button.dataset.route === section;
+          button.classList.toggle('active', active);
+          if (active) {
+            button.setAttribute('aria-current', 'page');
+          } else {
+            button.removeAttribute('aria-current');
+          }
+        });
+
+        const nested = screen.dataset.nested === 'true';
+        shell.classList.toggle('is-nested', nested);
+        topbarTitle.textContent = screen.dataset.title || '';
+        topbarMark.classList.toggle('hidden', nested);
+        topbarBack.classList.toggle('hidden', !nested);
+        topbarBack.dataset.route = screen.dataset.back || section;
+
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        history.replaceState(null, '', '#/' + screen.dataset.screen);
+      }
+
+      document.addEventListener('click', (event) => {
+        const trigger = event.target.closest('[data-route]');
+        if (!trigger) return;
+        event.preventDefault();
+        showScreen(trigger.dataset.route);
+      });
+
+      const initial = location.hash.replace(/^#\//, '');
+      if (screens.some((screen) => screen.dataset.screen === initial)) {
+        showScreen(initial);
+      } else {
+        showScreen('dashboard');
+      }
+    })();
+  </script>
+</body>
+</html>

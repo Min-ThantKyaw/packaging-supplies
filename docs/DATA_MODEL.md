@@ -19,6 +19,7 @@ erDiagram
         string name
         string email UK
         string password
+        boolean is_admin
         timestamp created_at
         timestamp updated_at
     }
@@ -149,6 +150,12 @@ erDiagram
 | `StockMovementType` | `opening`, `sale`, `return`, `adjustment` | `adjustment` carries signed quantity |
 
 ## 3. Table notes
+
+### `users`
+- Single owner account seeded from `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
+- `is_admin` is set only by trusted server code (never mass-assignable);
+  `/api/admin/*` requires `is_admin = true`.
+- `password` is hashed by the model cast and never serialized.
 
 ### `categories`
 - Default rows: Delivery Bags, Delivery Sticker, OPP Bags, Fancy Bags.

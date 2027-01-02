@@ -1,1 +1,57 @@
 @import "tailwindcss";
+
+@font-face {
+  font-family: "Archivo Variable";
+  src: url("/fonts/archivo-var.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Archivo Fallback";
+  src: local("Arial"), local("ArialMT");
+  size-adjust: 101.44%;
+  ascent-override: 86.56%;
+  descent-override: 20.7%;
+  line-gap-override: 0%;
+}
+
+@theme {
+  --font-sans: "Archivo Variable", "Archivo Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+
+  --color-surface: #f8fafc;
+  --color-card: #ffffff;
+  --color-ink: #0f172a;
+  --color-line: #e2e8f0;
+  --color-muted: #64748b;
+  --color-accent: #ea580c;
+  --color-accent-strong: #c2410c;
+  --color-accent-soft: #fff7ed;
+  --color-danger: #dc2626;
+  --color-danger-soft: #fef2f2;
+  --color-success: #15803d;
+  --color-success-soft: #f0fdf4;
+  --color-warning: #b45309;
+  --color-warning-soft: #fffbeb;
+
+  --radius-card: 1rem;
+  --radius-control: 0.5rem;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-underline-offset: 0.18em;
+  }
+
+  body {
+    @apply bg-surface text-ink antialiased;
+  }
+
+  :where(a, button, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}

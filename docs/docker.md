@@ -190,6 +190,18 @@ origin.
 
   Or remove the volumes with `docker compose down -v`.
 
+- **VS Code shows missing modules / types in `web` or `backend`:** the
+  `web_node_modules` and `backend_vendor` volumes live inside Docker, so the
+  host folders can be empty. For editor type support, install on the host:
+
+  ```sh
+  cd web && npm ci
+  docker compose cp backend:/var/www/html/vendor/. backend/vendor/
+  ```
+
+  Restart the TypeScript server (or reload VS Code) afterwards. The running
+  containers still use their named volumes.
+
 - **Migrations fail to connect:** check that the Supabase project is active
   (paused projects return `tenant/user ... not found`) and that `DB_URL`,
   `DB_SSLMODE` and the pooler port are correct. The full SQL error is printed in

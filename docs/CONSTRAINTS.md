@@ -65,8 +65,8 @@ with these constraints, stop and update the docs first.
   text on login/sign up.
 - Use a quiet, practical interface: clear labels, inline field errors, loading
   and empty states.
-- Use the project's design tokens/classes rather than raw hex values once the UI
-  is rebuilt (brand mark: MG monogram; primary accent: orange; font: Archivo).
+- Follow `docs/DESIGN.md` for colour tokens, typography, components and layout;
+  do not use raw hex values outside product colour swatches.
 - Destructive actions (cancel order, delete unused category) need a clear
   confirmation.
 - All admin money displays are formatted consistently (kyat).

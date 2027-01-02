@@ -1,6 +1,6 @@
 # 001 — Admin Login
 
-**Status:** Draft
+**Status:** Done
 
 ## Goal
 
@@ -42,7 +42,8 @@ or desktop and keep the admin area protected.
 
 ## Data changes
 
-- Standard Laravel `users` table (id, name, email unique, password, timestamps).
+- Standard Laravel `users` table (id, name, email unique, password, timestamps)
+  plus `is_admin` boolean (not mass-assignable) for admin-route checks.
 - Personal access tokens table for Sanctum.
 - Seeder: idempotent admin account from `ADMIN_EMAIL` / `ADMIN_PASSWORD`.
   Skips with a warning when either variable is empty.
@@ -111,25 +112,25 @@ unauthenticated.
 
 ## Acceptance criteria
 
-- [ ] Owner can sign in with the seeded admin credentials.
-- [ ] Invalid credentials return a clear error and do not leak whether the email
+- [x] Owner can sign in with the seeded admin credentials.
+- [x] Invalid credentials return a clear error and do not leak whether the email
       exists.
-- [ ] Missing/invalid/expired/revoked tokens receive `401` on `/api/me` and
+- [x] Missing/invalid/expired/revoked tokens receive `401` on `/api/me` and
       `/api/admin/*`.
-- [ ] An authenticated non-admin user receives `403` on `/api/admin/*`.
-- [ ] Logout revokes only the token used for that request.
-- [ ] On a 360 × 640 viewport the login screen needs no scrolling when no error
+- [x] An authenticated non-admin user receives `403` on `/api/admin/*`.
+- [x] Logout revokes only the token used for that request.
+- [x] On a 360 × 640 viewport the login screen needs no scrolling when no error
       is shown, and all touch targets are at least 44 px.
-- [ ] Seeding is idempotent and skips when credentials are blank.
+- [x] Seeding is idempotent and skips when credentials are blank.
 
 ## Test checklist
 
-- [ ] Backend feature tests: login success, invalid credentials, validation,
+- [x] Backend feature tests: login success, invalid credentials, validation,
       rate limit, me, logout, revoked token, guest/non-admin admin-route access.
-- [ ] Seeder test: creates/updates admin without duplicate; skips blank env.
-- [ ] `php artisan test` and `./vendor/bin/pint --test` pass.
-- [ ] `npm run lint` and `npm run build` pass.
-- [ ] Manual mobile check at 360 px width.
+- [x] Seeder test: creates/updates admin without duplicate; skips blank env.
+- [x] `php artisan test` and `./vendor/bin/pint --test` pass.
+- [x] `npm run lint` and `npm run build` pass.
+- [x] Manual mobile check at 360 px width.
 
 ## Open questions / decisions
 
